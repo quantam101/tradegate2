@@ -45,3 +45,22 @@ test('requires timer-ok in a comment with a reason', () => {
   assert.equal(run({ 'app/b.tsx': 'const s = "timer-ok: x"; setInterval(a, 1);' }).length, 1);
   assert.equal(run({ 'app/c.tsx': 'setInterval(a, 1); // timer-ok: animation' }).length, 0);
 });
+
+test('finds polling after a comment or a string containing slashes on the same line', () => {
+  assert.equal(run({ 'app/a.tsx': '/* note */ setInterval(load, 1000);' }).length, 1);
+  assert.equal(run({ 'app/b.tsx': 'const u = "https://x"; setInterval(load, 1000);' }).length, 1);
+  assert.equal(run({ 'app/c.tsx': '/*\n setInterval(load, 1)\n*/\nload();' }).length, 0);
+});
+
+test('accepts formatted reasons and multiline comments for timer-ok', () => {
+  assert.equal(run({ 'app/a.tsx': '/**\n * timer-ok: `tick` drives the typing animation\n */\nsetInterval(tick, 55);' }).length, 0);
+  assert.equal(run({ 'app/b.tsx': '/* typing animation\n   timer-ok: (local only) */\nsetInterval(tick, 55);' }).length, 0);
+  assert.equal(run({ 'app/c.tsx': '// timer-ok: `tick` animation\nsetInterval(tick, 55);' }).length, 0);
+  assert.equal(run({ 'app/d.tsx': '// timer-ok: animation\nstart();\nsetInterval(load, 55);' }).length, 1);
+});
+
+test('does not treat server files or stylesheets as client polling', () => {
+  assert.equal(run({ 'workers/a.js': '// mirrors window.addEventListener in the UI\nsetInterval(job, 60000);' }).length, 0);
+  assert.equal(run({ 'app/api/x/route.ts': 'const document = rec; document.id;\nsetInterval(job, 60000);' }).length, 0);
+  assert.equal(run({ 'public/site.css': '.refreshInterval:hover { color: red; }' }).length, 0);
+});

@@ -14,26 +14,60 @@ const SKIP_PATH = /(^|\/)(node_modules|vendor|dist|\.next|_site|__snapshots__)\/
 const TEST_PATH = /(^|\/)(tests?|__tests__|e2e)\/|\.(test|spec)\.[a-z]+$/;
 const POLL = /\bsetInterval\s*\(|\b(refetchInterval|refreshInterval|pollInterval|pollingInterval)\b\s*[:=]/;
 const STALE_NAME = /(^|[._-])(v\d+|old|bak|orig|copy|deprecated)$/i;
-const ALLOW = /(\/\/|\/\*|<!--)\s*timer-ok:\s*\w/;
-const BROWSER_API = /\b(window|document|navigator|localStorage|sessionStorage)\s*\./;
-const COMMENT_LINE = /^\s*(\/\/|\/\*|\*|<!--)/;
-const stripTrailingComment = (line) => line.replace(/(^|[^:'"`\\])\/\/.*$/, '$1');
+const STYLE_EXT = new Set(['.css', '.scss', '.sass', '.less']);
+const ALLOW = /timer-ok:\s*(?!\*\/|-->)\S/;
+const BROWSER_API = /\b(window|navigator|localStorage|sessionStorage)\s*\.|\bdocument\s*\.\s*(addEventListener|visibilityState|querySelector|getElementById|createElement|body|cookie)\b/;
+
+// Blanks out comments, keeping strings and line breaks, so only executable code is matched.
+export function stripComments(text) {
+  let out = '';
+  let i = 0;
+  const n = text.length;
+  const blank = (end) => { out += text.slice(i, end).replace(/[^\n]/g, ' '); i = end; };
+  while (i < n) {
+    const c = text[i];
+    if (c === '"' || c === "'" || c === '`') {
+      let j = i + 1;
+      while (j < n && text[j] !== c && (c === '`' || text[j] !== '\n')) j += text[j] === '\\' ? 2 : 1;
+      out += text.slice(i, Math.min(j + 1, n));
+      i = Math.min(j + 1, n);
+    } else if (text.startsWith('//', i)) {
+      const e = text.indexOf('\n', i);
+      blank(e < 0 ? n : e);
+    } else if (text.startsWith('/*', i)) {
+      const e = text.indexOf('*/', i + 2);
+      blank(e < 0 ? n : e + 2);
+    } else if (text.startsWith('<!--', i)) {
+      const e = text.indexOf('-->', i + 4);
+      blank(e < 0 ? n : e + 3);
+    } else {
+      out += c;
+      i += 1;
+    }
+  }
+  return out;
+}
 
 export function isClientFile(path, text) {
   if (UI_EXT.has(extname(path))) return true;
   if (/^(frontend|client|public)\/|\/(public|components)\//.test(path)) return true;
   if (/^\s*['"]use client['"]/m.test(text.slice(0, 400))) return true;
   // Helpers without a directive still ship to the browser when they use browser APIs.
-  return BROWSER_API.test(text);
+  return BROWSER_API.test(stripComments(text));
 }
 
 export function findPolling(path, text) {
   if (!isClientFile(path, text)) return [];
   const lines = text.split('\n');
+  const code = stripComments(text).split('\n');
+  // An exemption counts only when it sits in a comment and carries a reason.
+  const allowed = (i) => i >= 0 && ALLOW.test(lines[i]) && !code[i].includes('timer-ok:');
   const hits = [];
   lines.forEach((line, i) => {
-    if (COMMENT_LINE.test(line) || !POLL.test(stripTrailingComment(line))) return;
-    if (ALLOW.test(line) || (i > 0 && ALLOW.test(lines[i - 1]))) return;
+    if (!POLL.test(code[i])) return;
+    if (allowed(i)) return;
+    // Look up through the comment block directly above the timer.
+    for (let j = i - 1; j >= 0 && lines[j].trim() && !code[j].trim(); j -= 1) if (allowed(j)) return;
     hits.push({ path, line: i + 1, rule: 'no-polling', text: line.trim().slice(0, 120) });
   });
   return hits;
@@ -53,7 +87,7 @@ export function scan(files, read) {
     if (isStaleCopy(path)) {
       findings.push({ path, line: 0, rule: 'no-versioned-copy', text: 'replace the original file instead of keeping a versioned copy' });
     }
-    if (TEST_PATH.test(path) || !SOURCE_EXT.has(extname(path)) || extname(path) === '.py') continue;
+    if (TEST_PATH.test(path) || !SOURCE_EXT.has(extname(path)) || extname(path) === '.py' || STYLE_EXT.has(extname(path))) continue;
     let text;
     try { text = read(path); } catch { continue; }
     findings.push(...findPolling(path, text));
