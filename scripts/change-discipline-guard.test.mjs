@@ -22,6 +22,26 @@ test('ignores server-side schedulers and tests', () => {
 });
 
 test('flags versioned or stale copies of source files', () => {
-  for (const p of ['svc/uploader_v2.py', 'lib/api.old.ts', 'app/page-copy.tsx', 'a/b.bak.js']) assert.ok(isStaleCopy(p), p);
-  for (const p of ['scripts/backup.sh', 'docs/SEED_DATA_V1.md', 'lib/v2ray.ts', 'app/api/v1/route.ts', 'lib/threshold.ts']) assert.ok(!isStaleCopy(p), p);
+  for (const p of ['svc/uploader_v2.py', 'lib/api.old.ts', 'app/page-copy.tsx', 'a/b.bak.js', 'lib/api.ts.bak', '_includes/form.html.old', 'assets/main_v2.scss', 'app/coverage/page-copy.tsx']) assert.ok(isStaleCopy(p), p);
+  for (const p of ['scripts/backup.sh', 'docs/SEED_DATA_V1.md', 'lib/v2ray.ts', 'app/api/v1/route.ts', 'lib/threshold.ts', 'data/dump.json.bak']) assert.ok(!isStaleCopy(p), p);
+});
+
+test('scans production routes named like build output', () => {
+  assert.equal(run({ 'app/coverage/page-copy.tsx': '' }).length, 1);
+  assert.equal(run({ 'coverage/lcov-report/sorter.js': 'setInterval(a, 1);' }).length, 0);
+});
+
+test('flags polling in browser helpers without a client directive', () => {
+  assert.equal(run({ 'lib/offline-queue.ts': 'window.addEventListener("online", flush);\nsetInterval(flush, 5000);' }).length, 1);
+});
+
+test('ignores polling mentioned only in comments', () => {
+  const src = "'use client';\n// replaced setInterval(load, 30000) with events\n/* setInterval(x) */\nload(); // was setInterval(load, 1)\n";
+  assert.equal(run({ 'app/page.tsx': src }).length, 0);
+});
+
+test('requires timer-ok in a comment with a reason', () => {
+  assert.equal(run({ 'app/a.tsx': '/* timer-ok: */\nsetInterval(a, 1);' }).length, 1);
+  assert.equal(run({ 'app/b.tsx': 'const s = "timer-ok: x"; setInterval(a, 1);' }).length, 1);
+  assert.equal(run({ 'app/c.tsx': 'setInterval(a, 1); // timer-ok: animation' }).length, 0);
 });

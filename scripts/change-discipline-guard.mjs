@@ -7,18 +7,24 @@ import { readFileSync } from 'node:fs';
 import { basename, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const SOURCE_EXT = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.html', '.vue', '.svelte']);
+const SOURCE_EXT = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.html', '.vue', '.svelte', '.css', '.scss', '.sass', '.less']);
+const BACKUP_EXT = new Set(['.bak', '.old', '.orig', '.copy', '.tmp']);
 const UI_EXT = new Set(['.tsx', '.jsx', '.html', '.vue', '.svelte']);
-const SKIP_PATH = /(^|\/)(node_modules|vendor|dist|build|\.next|out|coverage|_site|__snapshots__)\/|\.min\.js$/;
+const SKIP_PATH = /(^|\/)(node_modules|vendor|dist|\.next|_site|__snapshots__)\/|^(build|out|coverage)\/|\.min\.js$/;
 const TEST_PATH = /(^|\/)(tests?|__tests__|e2e)\/|\.(test|spec)\.[a-z]+$/;
 const POLL = /\bsetInterval\s*\(|\b(refetchInterval|refreshInterval|pollInterval|pollingInterval)\b\s*[:=]/;
 const STALE_NAME = /(^|[._-])(v\d+|old|bak|orig|copy|deprecated)$/i;
-const ALLOW = /timer-ok:\s*\S/;
+const ALLOW = /(\/\/|\/\*|<!--)\s*timer-ok:\s*\w/;
+const BROWSER_API = /\b(window|document|navigator|localStorage|sessionStorage)\s*\./;
+const COMMENT_LINE = /^\s*(\/\/|\/\*|\*|<!--)/;
+const stripTrailingComment = (line) => line.replace(/(^|[^:'"`\\])\/\/.*$/, '$1');
 
 export function isClientFile(path, text) {
   if (UI_EXT.has(extname(path))) return true;
   if (/^(frontend|client|public)\/|\/(public|components)\//.test(path)) return true;
-  return /^\s*['"]use client['"]/m.test(text.slice(0, 400));
+  if (/^\s*['"]use client['"]/m.test(text.slice(0, 400))) return true;
+  // Helpers without a directive still ship to the browser when they use browser APIs.
+  return BROWSER_API.test(text);
 }
 
 export function findPolling(path, text) {
@@ -26,7 +32,7 @@ export function findPolling(path, text) {
   const lines = text.split('\n');
   const hits = [];
   lines.forEach((line, i) => {
-    if (!POLL.test(line)) return;
+    if (COMMENT_LINE.test(line) || !POLL.test(stripTrailingComment(line))) return;
     if (ALLOW.test(line) || (i > 0 && ALLOW.test(lines[i - 1]))) return;
     hits.push({ path, line: i + 1, rule: 'no-polling', text: line.trim().slice(0, 120) });
   });
@@ -35,6 +41,7 @@ export function findPolling(path, text) {
 
 export function isStaleCopy(path) {
   const ext = extname(path);
+  if (BACKUP_EXT.has(ext.toLowerCase())) return SOURCE_EXT.has(extname(basename(path, ext)));
   if (!SOURCE_EXT.has(ext)) return false;
   return STALE_NAME.test(basename(path, ext));
 }
