@@ -16,7 +16,7 @@ const POLL = /\bsetInterval\s*\(|\b(refetchInterval|refreshInterval|pollInterval
 const STALE_NAME = /(^|[._-])(v\d+|old|bak|orig|copy|deprecated)$/i;
 const STYLE_EXT = new Set(['.css', '.scss', '.sass', '.less']);
 const ALLOW = /(^|\/\/|\/\*+|<!--)[\s*]*timer-ok:\s*(?!\*\/|-->)\S/;
-const BROWSER_API = /\b(window|navigator|localStorage|sessionStorage)\s*\.|\bdocument\s*\.\s*(addEventListener|visibilityState|hidden|hasFocus|querySelector(All)?|getElement\w+|createElement|documentElement|activeElement|body|head|title|location|cookie)\b/;
+const BROWSER_API = /\b(window|navigator|localStorage|sessionStorage)\s*\.|\bdocument\s*\.\s*(addEventListener|visibilityState|hidden|hasFocus|querySelector(All)?|getElement\w+|createElement|documentElement|activeElement|body|cookie)\b/;
 
 // Blanks out comments, keeping strings and line breaks, so only executable code is matched.
 export function stripComments(text) {

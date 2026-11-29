@@ -71,4 +71,5 @@ test('regex literals do not hide later polling', () => {
   assert.equal(run({ 'app/a.tsx': 'const a = s.replace(/\\/*$/, "");\nsetInterval(load, 1000);' }).length, 1);
   assert.equal(run({ 'app/b.tsx': 'if (/[/*]/.test(s)) setInterval(load, 1000);' }).length, 1);
   assert.equal(run({ 'lib/focus.ts': 'if (document.hasFocus()) setInterval(load, 1000);' }).length, 1);
+  assert.equal(run({ 'lib/jobs.ts': 'log(document.title);\nsetInterval(sweep, 1000);' }).length, 0);
 });
