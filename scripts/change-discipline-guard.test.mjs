@@ -57,10 +57,18 @@ test('accepts formatted reasons and multiline comments for timer-ok', () => {
   assert.equal(run({ 'app/b.tsx': '/* typing animation\n   timer-ok: (local only) */\nsetInterval(tick, 55);' }).length, 0);
   assert.equal(run({ 'app/c.tsx': '// timer-ok: `tick` animation\nsetInterval(tick, 55);' }).length, 0);
   assert.equal(run({ 'app/d.tsx': '// timer-ok: animation\nstart();\nsetInterval(load, 55);' }).length, 1);
+  assert.equal(run({ 'app/e.tsx': 'const t = // timer-ok: animation\n  setInterval(tick, 55);' }).length, 0);
+  assert.equal(run({ 'app/f.tsx': '// TODO: add timer-ok: after bounding\nsetInterval(load, 55);' }).length, 1);
 });
 
 test('does not treat server files or stylesheets as client polling', () => {
   assert.equal(run({ 'workers/a.js': '// mirrors window.addEventListener in the UI\nsetInterval(job, 60000);' }).length, 0);
   assert.equal(run({ 'app/api/x/route.ts': 'const document = rec; document.id;\nsetInterval(job, 60000);' }).length, 0);
   assert.equal(run({ 'public/site.css': '.refreshInterval:hover { color: red; }' }).length, 0);
+});
+
+test('regex literals do not hide later polling', () => {
+  assert.equal(run({ 'app/a.tsx': 'const a = s.replace(/\\/*$/, "");\nsetInterval(load, 1000);' }).length, 1);
+  assert.equal(run({ 'app/b.tsx': 'if (/[/*]/.test(s)) setInterval(load, 1000);' }).length, 1);
+  assert.equal(run({ 'lib/focus.ts': 'if (document.hasFocus()) setInterval(load, 1000);' }).length, 1);
 });

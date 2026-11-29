@@ -15,8 +15,8 @@ const TEST_PATH = /(^|\/)(tests?|__tests__|e2e)\/|\.(test|spec)\.[a-z]+$/;
 const POLL = /\bsetInterval\s*\(|\b(refetchInterval|refreshInterval|pollInterval|pollingInterval)\b\s*[:=]/;
 const STALE_NAME = /(^|[._-])(v\d+|old|bak|orig|copy|deprecated)$/i;
 const STYLE_EXT = new Set(['.css', '.scss', '.sass', '.less']);
-const ALLOW = /timer-ok:\s*(?!\*\/|-->)\S/;
-const BROWSER_API = /\b(window|navigator|localStorage|sessionStorage)\s*\.|\bdocument\s*\.\s*(addEventListener|visibilityState|querySelector|getElementById|createElement|body|cookie)\b/;
+const ALLOW = /(^|\/\/|\/\*+|<!--)[\s*]*timer-ok:\s*(?!\*\/|-->)\S/;
+const BROWSER_API = /\b(window|navigator|localStorage|sessionStorage)\s*\.|\bdocument\s*\.\s*(addEventListener|visibilityState|hidden|hasFocus|querySelector(All)?|getElement\w+|createElement|documentElement|activeElement|body|head|title|location|cookie)\b/;
 
 // Blanks out comments, keeping strings and line breaks, so only executable code is matched.
 export function stripComments(text) {
@@ -31,12 +31,24 @@ export function stripComments(text) {
       while (j < n && text[j] !== c && (c === '`' || text[j] !== '\n')) j += text[j] === '\\' ? 2 : 1;
       out += text.slice(i, Math.min(j + 1, n));
       i = Math.min(j + 1, n);
+    } else if (c === '/' && text[i + 1] !== '/' && text[i + 1] !== '*' && /(^|[(,=:[!&|?{};\n])\s*$/.test(out.slice(-40))) {
+      // Regex literal: copy it whole so slashes inside it are not read as comment openers.
+      let j = i + 1;
+      let inClass = false;
+      while (j < n && text[j] !== '\n' && (inClass || text[j] !== '/')) {
+        if (text[j] === '\\') j += 1;
+        else if (text[j] === '[') inClass = true;
+        else if (text[j] === ']') inClass = false;
+        j += 1;
+      }
+      out += text.slice(i, Math.min(j + 1, n));
+      i = Math.min(j + 1, n);
     } else if (text.startsWith('//', i)) {
       const e = text.indexOf('\n', i);
       blank(e < 0 ? n : e);
     } else if (text.startsWith('/*', i)) {
       const e = text.indexOf('*/', i + 2);
-      blank(e < 0 ? n : e + 2);
+      if (e < 0) { out += c; i += 1; } else blank(e + 2);
     } else if (text.startsWith('<!--', i)) {
       const e = text.indexOf('-->', i + 4);
       blank(e < 0 ? n : e + 3);
@@ -65,9 +77,10 @@ export function findPolling(path, text) {
   const hits = [];
   lines.forEach((line, i) => {
     if (!POLL.test(code[i])) return;
-    if (allowed(i)) return;
+    if (allowed(i) || allowed(i - 1)) return;
     // Look up through the comment block directly above the timer.
-    for (let j = i - 1; j >= 0 && lines[j].trim() && !code[j].trim(); j -= 1) if (allowed(j)) return;
+    if (i < 1 || code[i - 1].trim()) { hits.push({ path, line: i + 1, rule: 'no-polling', text: line.trim().slice(0, 120) }); return; }
+    for (let j = i - 2; j >= 0 && lines[j].trim() && !code[j].trim(); j -= 1) if (allowed(j)) return;
     hits.push({ path, line: i + 1, rule: 'no-polling', text: line.trim().slice(0, 120) });
   });
   return hits;
