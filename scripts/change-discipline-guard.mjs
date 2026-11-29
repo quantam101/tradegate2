@@ -77,7 +77,7 @@ export function findPolling(path, text) {
   const hits = [];
   lines.forEach((line, i) => {
     if (!POLL.test(code[i])) return;
-    if (allowed(i) || (allowed(i - 1) && !POLL.test(code[i - 1]))) return;
+    if (allowed(i) || (allowed(i - 1) && !POLL.test(code[i - 1]) && !/[;)}]\s*$/.test(code[i - 1]))) return;
     // Look up through the comment block directly above the timer.
     if (i < 1 || code[i - 1].trim() || !lines[i - 1].trim()) { hits.push({ path, line: i + 1, rule: 'no-polling', text: line.trim().slice(0, 120) }); return; }
     for (let j = i - 2; j >= 0 && lines[j].trim() && !code[j].trim(); j -= 1) if (allowed(j)) return;
