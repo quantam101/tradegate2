@@ -58,6 +58,8 @@ test('accepts formatted reasons and multiline comments for timer-ok', () => {
   assert.equal(run({ 'app/c.tsx': '// timer-ok: `tick` animation\nsetInterval(tick, 55);' }).length, 0);
   assert.equal(run({ 'app/d.tsx': '// timer-ok: animation\nstart();\nsetInterval(load, 55);' }).length, 1);
   assert.equal(run({ 'app/e.tsx': 'const t = // timer-ok: animation\n  setInterval(tick, 55);' }).length, 0);
+  assert.equal(run({ 'app/g.tsx': 'setInterval(tick, 55); // timer-ok: animation\nsetInterval(load, 55);' }).length, 1);
+  assert.equal(run({ 'app/h.tsx': '// timer-ok: animation\n\nsetInterval(load, 55);' }).length, 1);
   assert.equal(run({ 'app/f.tsx': '// TODO: add timer-ok: after bounding\nsetInterval(load, 55);' }).length, 1);
 });
 
