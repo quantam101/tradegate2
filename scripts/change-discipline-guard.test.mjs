@@ -76,3 +76,12 @@ test('regex literals do not hide later polling', () => {
   assert.equal(run({ 'lib/focus.ts': 'if (document.hasFocus()) setInterval(load, 1000);' }).length, 1);
   assert.equal(run({ 'lib/jobs.ts': 'log(document.title);\nsetInterval(sweep, 1000);' }).length, 0);
 });
+
+test('covers shell copies, quoted polling keys and disabled polling values', () => {
+  assert.equal(isStaleCopy('scripts/VERIFY_RELEASE_v2.sh'), true);
+  assert.equal(isStaleCopy('scripts/VERIFY_RELEASE.sh.bak'), true);
+  assert.equal(isStaleCopy('scripts/VERIFY_RELEASE.sh'), false);
+  assert.equal(run({ 'app/a.tsx': "useQuery({ 'refetchInterval': 5000 });" }).length, 1);
+  assert.equal(run({ 'app/b.tsx': 'useQuery({ refetchInterval: false });\nuseSWR(k, f, { refreshInterval: 0 });' }).length, 0);
+  assert.equal(run({ 'app/c.tsx': 'useSWR(k, f, { refreshInterval: 0.5 * MINUTE });' }).length, 1);
+});

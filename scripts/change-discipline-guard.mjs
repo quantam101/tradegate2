@@ -7,12 +7,12 @@ import { readFileSync } from 'node:fs';
 import { basename, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const SOURCE_EXT = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.html', '.vue', '.svelte', '.css', '.scss', '.sass', '.less']);
+const SOURCE_EXT = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.sh', '.html', '.vue', '.svelte', '.css', '.scss', '.sass', '.less']);
 const BACKUP_EXT = new Set(['.bak', '.old', '.orig', '.copy', '.tmp']);
 const UI_EXT = new Set(['.tsx', '.jsx', '.html', '.vue', '.svelte']);
 const SKIP_PATH = /(^|\/)(node_modules|vendor|dist|\.next|_site|__snapshots__)\/|^(build|out|coverage)\/|\.min\.js$/;
 const TEST_PATH = /(^|\/)(tests?|__tests__|e2e)\/|\.(test|spec)\.[a-z]+$/;
-const POLL = /\bsetInterval\s*\(|\b(refetchInterval|refreshInterval|pollInterval|pollingInterval)\b\s*[:=]/;
+const POLL = /\bsetInterval\s*\(|\b(refetchInterval|refreshInterval|pollInterval|pollingInterval)\b['"]?\s*[:=](?!=)(?!\s*(false|0|null|undefined)\s*([,;})]|$))/;
 const STALE_NAME = /(^|[._-])(v\d+|old|bak|orig|copy|deprecated)$/i;
 const STYLE_EXT = new Set(['.css', '.scss', '.sass', '.less']);
 const ALLOW = /(^|\/\/|\/\*+|<!--)[\s*]*timer-ok:\s*(?!\*\/|-->)\S/;
