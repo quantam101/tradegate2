@@ -22,6 +22,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Change discipline guard (no polling, no versioned copies)
+        run: node scripts/change-discipline-guard.mjs && node --test scripts/change-discipline-guard.test.mjs
       - name: Lint
         run: npm run lint
 
