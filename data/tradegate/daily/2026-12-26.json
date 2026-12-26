@@ -1,0 +1,122 @@
+[
+  {
+    "run_at": "2026-12-26T01:31:41.883037+00:00",
+    "capital": 10000.0,
+    "config_version": 1,
+    "symbols": [
+      {
+        "symbol": "SPY",
+        "bars": 251,
+        "window": {
+          "from": "2025-12-26",
+          "to": "2026-12-24"
+        },
+        "strategy": {
+          "trades": 30,
+          "net_pnl": -17.740937838205067,
+          "roi": -0.0017740937838205068,
+          "win_rate": 0.3333333333333333,
+          "max_drawdown": 0.005339002220535849,
+          "profit_factor": 0.8499111791068786,
+          "sharpe": -0.35508870152480004,
+          "avg_win": 10.046198848659047,
+          "avg_loss": 5.910146316239777
+        },
+        "buy_hold_roi": 0.072315,
+        "beats_benchmark": false
+      },
+      {
+        "symbol": "QQQ",
+        "bars": 251,
+        "window": {
+          "from": "2025-12-26",
+          "to": "2026-12-24"
+        },
+        "strategy": {
+          "trades": 28,
+          "net_pnl": -2.8411582120009413,
+          "roi": -0.00028411582120009413,
+          "win_rate": 0.32142857142857145,
+          "max_drawdown": 0.004972867200347952,
+          "profit_factor": 0.978549270482795,
+          "sharpe": -0.04527595536284099,
+          "avg_win": 14.401029492311178,
+          "avg_loss": 6.971074928568503
+        },
+        "buy_hold_roi": 0.091282,
+        "beats_benchmark": false
+      },
+      {
+        "symbol": "AAPL",
+        "bars": 251,
+        "window": {
+          "from": "2025-12-26",
+          "to": "2026-12-24"
+        },
+        "strategy": {
+          "trades": 27,
+          "net_pnl": 61.199199224759184,
+          "roi": 0.006119919922475918,
+          "win_rate": 0.4444444444444444,
+          "max_drawdown": 0.004312836816579568,
+          "profit_factor": 1.3587938299974827,
+          "sharpe": 0.6396858041306253,
+          "avg_win": 19.31403853571769,
+          "avg_loss": 11.371284213590206
+        },
+        "buy_hold_roi": 0.264338,
+        "beats_benchmark": false
+      },
+      {
+        "symbol": "MSFT",
+        "bars": 251,
+        "window": {
+          "from": "2025-12-26",
+          "to": "2026-12-24"
+        },
+        "strategy": {
+          "trades": 31,
+          "net_pnl": -22.885755812139656,
+          "roi": -0.0022885755812139656,
+          "win_rate": 0.3225806451612903,
+          "max_drawdown": 0.011702709739812356,
+          "profit_factor": 0.9170870073993468,
+          "sharpe": -0.1973121345627036,
+          "avg_win": 25.313559011090423,
+          "avg_loss": 13.143873615383043
+        },
+        "buy_hold_roi": -0.043222,
+        "beats_benchmark": true
+      },
+      {
+        "symbol": "NVDA",
+        "bars": 251,
+        "window": {
+          "from": "2025-12-26",
+          "to": "2026-12-24"
+        },
+        "strategy": {
+          "trades": 33,
+          "net_pnl": 123.87161592072101,
+          "roi": 0.012387161592072102,
+          "win_rate": 0.3939393939393939,
+          "max_drawdown": 0.022418666932986886,
+          "profit_factor": 1.3150007701387605,
+          "sharpe": 0.597124651989616,
+          "avg_win": 39.7779907410595,
+          "avg_loss": 19.66211318565262
+        },
+        "buy_hold_roi": -0.255603,
+        "beats_benchmark": true
+      }
+    ],
+    "summary": {
+      "symbols_ok": 5,
+      "total_trades": 149,
+      "mean_strategy_roi": 0.0028320592656626907,
+      "mean_benchmark_roi": 0.025822,
+      "beat_benchmark_count": 2,
+      "edge_vs_benchmark": -0.02299
+    }
+  }
+]
