@@ -304,11 +304,38 @@ class RiskAgent:
     def _quorum(self, evt: MarketEvent, cfg) -> bool:
         """Consensus rule: orders above the notional threshold need
         >= consensus_min_votes votes each at >= consensus_min_score
-        confidence AND agreeing with the order's side (spec: 3/4 quorum
-        at >0.82). Opposing votes never count toward approval."""
-        good = [v for v in evt.votes
-                if v.get("side") == evt.signal.side.value
-                and v.get("confidence", 0.0) >= cfg.consensus_min_score]
+        confidence AND agreeing with the order's side. Only the actual
+        strategy branch, regime and sentiment may vote; identity is not
+        proof of independent evidence. Opposing votes never approve."""
+        # The selected strategy is the only eligible strategy voter; the
+        # other branch never processed this event. A repeated or malformed
+        # identity invalidates the packet instead of manufacturing quorum.
+        strategy_voter = {
+            Strategy.ALPHA_MOMENTUM: "alpha",
+            Strategy.BETA_REVERSION: "beta",
+        }.get(evt.signal.strategy)
+        if (strategy_voter is None or type(cfg.consensus_min_votes) is not int
+                or not 1 <= cfg.consensus_min_votes <= 3
+                or type(cfg.consensus_min_score) not in (int, float)
+                or not 0.0 <= cfg.consensus_min_score <= 1.0):
+            return False
+        allowed = {"regime", "sentiment", strategy_voter}
+        seen = set()
+        good = set()
+        for vote in evt.votes:
+            if not isinstance(vote, dict):
+                return False
+            agent = vote.get("agent")
+            confidence = vote.get("confidence")
+            side = vote.get("side")
+            if (not isinstance(agent, str) or agent not in allowed or agent in seen
+                    or type(confidence) not in (int, float)
+                    or not 0.0 <= confidence <= 1.0
+                    or side not in (Side.BUY.value, Side.SELL.value, Side.HOLD.value)):
+                return False
+            seen.add(agent)
+            if side == evt.signal.side.value and confidence >= cfg.consensus_min_score:
+                good.add(agent)
         return len(good) >= cfg.consensus_min_votes
 
     @staticmethod

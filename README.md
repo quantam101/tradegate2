@@ -47,3 +47,7 @@ npm run healthcheck
 ## Release decision
 
 A release is acceptable only when CI passes, the healthcheck passes, and the deployment target has valid environment variables configured through secret storage.
+
+## Offline trade proposal review
+
+See [the six-stage review runbook](docs/tradegate-review.md) for the synthetic example, evidence gates and private decision journal. This is review-only and does not authorize or submit orders.

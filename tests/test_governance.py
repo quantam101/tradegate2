@@ -266,3 +266,53 @@ def test_proc_mesh_smoke():
     assert stats["ticks"] == 200
     assert stats["procs"] == 8
     assert stats["stuck"] == []
+
+
+def test_quorum_requires_distinct_recognized_voters():
+    """Duplicate, fabricated, malformed or wrong-branch votes cannot satisfy risk."""
+    cfg = EngineConfig(consensus_threshold_usd=10.0, consensus_min_votes=3,
+                       consensus_min_score=0.82, rolling_win_rate=0.9,
+                       rolling_payout_ratio=2.0, max_trade_fraction=0.9)
+    def vote(name, side="BUY", confidence=0.9):
+        return {"agent": name, "side": side, "confidence": confidence}
+    valid = [vote("regime"), vote("sentiment"), vote("alpha")]
+    for label, votes, allowed in [
+        ("valid", valid, True),
+        ("one repeated voter", [vote("alpha")] * 3, False),
+        ("two voters with duplicate", [vote("regime"), vote("regime"), vote("alpha")], False),
+        ("duplicate conflicting vote", valid + [vote("alpha", "SELL")], False),
+        ("unknown agents", [vote("x"), vote("y"), vote("z")], False),
+        ("missing agent", [{"side": "BUY", "confidence": 0.9}] * 3, False),
+        ("wrong strategy branch", [vote("regime"), vote("sentiment"), vote("beta")], False),
+        ("out of range", [vote("regime"), vote("sentiment"), vote("alpha", confidence=1.1)], False),
+        ("nonfinite", [vote("regime"), vote("sentiment"), vote("alpha", confidence=float("inf"))], False),
+        ("non-numeric", [vote("regime"), vote("sentiment"), vote("alpha", confidence="0.9")], False),
+        ("opposing", [vote("regime"), vote("sentiment", "SELL"), vote("alpha")], False),
+        ("low confidence", [vote("regime"), vote("sentiment", confidence=0.2), vote("alpha")], False),
+    ]:
+        store = ConfigStore(cfg)
+        risk, _, q_out = _risk(store)
+        out = asyncio.run(_drive(risk, [_evt(votes=votes)], q_out))
+        assert bool(out) is allowed, label
+        assert risk.vetoes["consensus"] == (0 if allowed else 1), label
+
+
+def test_quorum_accepts_only_the_matching_beta_strategy():
+    cfg = EngineConfig(consensus_threshold_usd=10.0, consensus_min_votes=3,
+                       consensus_min_score=0.5, rolling_win_rate=0.9,
+                       rolling_payout_ratio=2.0, max_trade_fraction=0.9)
+    event = _evt(votes=[{"agent": n, "side": "BUY", "confidence": 0.9}
+                        for n in ("regime", "sentiment", "beta")])
+    event.signal.strategy = Strategy.BETA_REVERSION
+    risk, _, q_out = _risk(ConfigStore(cfg))
+    out = asyncio.run(_drive(risk, [event], q_out))
+    assert len(out) == 1
+    assert risk.vetoes["consensus"] == 0
+
+
+def test_quorum_invalid_config_does_not_authorize():
+    votes = [{"agent": n, "side": "BUY", "confidence": 0.9}
+             for n in ("regime", "sentiment", "alpha")]
+    for cfg in (EngineConfig(consensus_min_votes=0), EngineConfig(consensus_min_score=float("nan"))):
+        risk, _, _ = _risk(ConfigStore(cfg))
+        assert not risk._quorum(_evt(votes=votes), cfg)

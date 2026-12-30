@@ -1,0 +1,113 @@
+{
+  "proposal_id": "SYNTHETIC-001",
+  "proposer": "fixture-author",
+  "instrument": "DEMO",
+  "venue": "FIXTURE",
+  "currency": "USD",
+  "timeframe": "daily",
+  "holding_window": "fixture",
+  "entry_rule": "synthetic close above level",
+  "invalidation_rule": "synthetic stop",
+  "exit_rule": "fixture rules",
+  "policy_version": "TEST-1",
+  "product": "cash_equity_long",
+  "required_claims": {
+    "instrument": {
+      "max_age_seconds": 3600,
+      "min_independent_sources": 1
+    },
+    "market": {
+      "max_age_seconds": 3600,
+      "min_independent_sources": 1
+    },
+    "trigger": {
+      "max_age_seconds": 3600,
+      "min_independent_sources": 1
+    },
+    "risk": {
+      "max_age_seconds": 3600,
+      "min_independent_sources": 1
+    },
+    "costs": {
+      "max_age_seconds": 3600,
+      "min_independent_sources": 1
+    }
+  },
+  "market_checks": {
+    "session": "PASS",
+    "event_window": "PASS",
+    "liquidity": "PASS",
+    "spread": "PASS"
+  },
+  "risk_checks": {
+    "thesis": "PASS",
+    "account_limits": "PASS",
+    "cost_assumptions": "PASS"
+  },
+  "risk_reviewer": "fixture-risk-reviewer",
+  "trigger": "MET",
+  "entry": "100",
+  "stop": "98",
+  "quantity": "22",
+  "roundtrip_fee_per_share": "0.10",
+  "roundtrip_slippage_per_share": "0.10",
+  "planned_loss_limit": "50",
+  "position_value_cap": "2500",
+  "evidence": [
+    {
+      "claim": "instrument",
+      "publisher": "fixture publisher",
+      "primary_url": "https://fixture.invalid/instrument",
+      "source_type": "primary",
+      "checked_by": "fixture researcher",
+      "excerpt": "Synthetic observation: instrument",
+      "observed_at": "2026-12-23T11:45:00Z",
+      "retrieved_at": "2026-12-23T11:50:00Z",
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim": "market",
+      "publisher": "fixture publisher",
+      "primary_url": "https://fixture.invalid/market",
+      "source_type": "primary",
+      "checked_by": "fixture researcher",
+      "excerpt": "Synthetic observation: market",
+      "observed_at": "2026-12-23T11:45:00Z",
+      "retrieved_at": "2026-12-23T11:50:00Z",
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim": "trigger",
+      "publisher": "fixture publisher",
+      "primary_url": "https://fixture.invalid/trigger",
+      "source_type": "primary",
+      "checked_by": "fixture researcher",
+      "excerpt": "Synthetic observation: trigger",
+      "observed_at": "2026-12-23T11:45:00Z",
+      "retrieved_at": "2026-12-23T11:50:00Z",
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim": "risk",
+      "publisher": "fixture publisher",
+      "primary_url": "https://fixture.invalid/risk",
+      "source_type": "primary",
+      "checked_by": "fixture researcher",
+      "excerpt": "Synthetic observation: risk",
+      "observed_at": "2026-12-23T11:45:00Z",
+      "retrieved_at": "2026-12-23T11:50:00Z",
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim": "costs",
+      "publisher": "fixture publisher",
+      "primary_url": "https://fixture.invalid/costs",
+      "source_type": "primary",
+      "checked_by": "fixture researcher",
+      "excerpt": "Synthetic observation: costs",
+      "observed_at": "2026-12-23T11:45:00Z",
+      "retrieved_at": "2026-12-23T11:50:00Z",
+      "verdict": "SUPPORTED"
+    }
+  ]
+}
