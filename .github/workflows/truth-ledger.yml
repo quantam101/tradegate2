@@ -26,6 +26,7 @@ jobs:
           python-version: '3.11'
 
       - name: Model-vs-broker reconciliation
+        id: reconciliation
         env:
           ALPACA_PAPER_KEY: ${{ secrets.ALPACA_PAPER_KEY }}
           ALPACA_PAPER_SECRET: ${{ secrets.ALPACA_PAPER_SECRET }}
@@ -35,12 +36,17 @@ jobs:
         run: python -m runtime.tradegate truth-ledger --capital 1000
 
       - name: Cost-sensitivity backtest (5/10/20 bps)
+        id: cost_check
         # Reported and archived daily; exits non-zero if the edge fails at
         # the highest cost, which fails this job on purpose — a dead edge
         # is the thing this ledger exists to surface.
         run: python -m runtime.tradegate cost-check --capital 1000 --costs 5,10,20
 
       - name: Commit truth ledger
+        # Persist the evidence even when the economic gate rejects the edge.
+        # A failed cost check still fails the job; cancellation or a failed
+        # reconciliation does not publish partial results.
+        if: ${{ !cancelled() && steps.reconciliation.outcome == 'success' && (steps.cost_check.outcome == 'success' || steps.cost_check.outcome == 'failure') }}
         run: |
           git config user.name "tradegate-truth[bot]"
           git config user.email "tradegate-truth[bot]@users.noreply.github.com"
